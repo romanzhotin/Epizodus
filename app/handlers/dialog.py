@@ -10,12 +10,10 @@ from app.ai.agents import dialog_agent
 router = Router()
 
 
-@router.message(F.text, ~Command("start", "help", "new"))
+@router.message(F.text, ~Command("start", "help", "new", "finish"))
 async def handle_text(message: Message):
     user_id = message.from_user.id
     text = message.text
-
-    await add_message(user_id, "user", text)
 
     history = await get_dialog(user_id)
 
@@ -25,6 +23,7 @@ async def handle_text(message: Message):
         logging.error(f"Ошибка при вызове LLM: {e}")
         reply = "Извини, я временно не могу ответить. Попробуй отправить своё сообщение позже"
 
+    await add_message(user_id, "user", text)
     await add_message(user_id, "assistant", reply)
 
     await message.answer(reply)
