@@ -2,7 +2,7 @@ import json
 import os
 import logging
 from app.config import BACKUP_FILE
-from app.utils.dialog_manager import get_dialog_snapshot, dialogs
+from app.utils.dialog_manager import get_dialog_snapshot, dialogs, _dialogs_lock
 
 logger = logging.getLogger(__name__)
 
@@ -13,18 +13,15 @@ def load_all_backups():
     try:
         with open(BACKUP_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
-        merged = {}
+        restored = {}
         for key, messages in data.items():
             try:
                 user_id = int(key)
             except (ValueError, TypeError):
                 logger.warning(f"Некорректный ключ в бэкапе: {key}, пропускаем")
                 continue
-            if user_id in merged:
-                merged[user_id].extend(messages)
-            else:
-                merged[user_id] = messages
-        return merged
+            restored[user_id] = messages
+        return restored
     except (json.JSONDecodeError, IOError) as e:
         logger.warning(f"Не удалось загрузить бэкап: {e}")
         return {}
@@ -39,10 +36,12 @@ async def save_all_backups():
     except Exception as e:
         logger.error(f"Ошибка в сохранении бэкапа: {e}")
 
-def restore_all_backups():
+
+async def restore_all_backups():
     data = load_all_backups()
     if data:
-        dialogs.update(data)
+        async with _dialogs_lock:
+            dialogs.update(data)
         logger.info(f"Восстановлено {len(data)} диалогов")
     else:
         logger.info("Нет сохранённых диалогов для восстановления")

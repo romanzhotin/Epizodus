@@ -1,11 +1,14 @@
 import asyncio
 import logging
 from aiogram import Router, F
-from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
+from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, BufferedInputFile
 from aiogram.filters import Command
 from app.utils.dialog_manager import clear_dialog, get_dialog
 from app.utils.backup import save_all_backups
-from app.ai.agents import summary_agent
+from app.ai.agents import summary_agent, image_prompt_agent
+from app.ai.image import get_image_generator
+
+image_generator = get_image_generator()
 
 router = Router()
 
@@ -45,15 +48,39 @@ async def cmd_finish(message: Message):
 
         summary = await asyncio.to_thread(summary_agent.chat, dialog_text, None)
 
-        await wait_msg.delete()
-        await message.answer(
-            f"*Итог дня:*\n\n{summary}",
-            parse_mode="Markdown",
-            reply_markup=get_summary_keyboard()
+        image_prompt = await asyncio.to_thread(
+            image_prompt_agent.chat,
+            f"Создай промпт для изображения на основе этого рассказа о дне:\n\n{summary}",
+            None
         )
+
+        image_data = await image_generator.generate_and_download(image_prompt)
+
+        try:
+            await wait_msg.delete()
+        except Exception:
+            pass
+
+        if image_data:
+            photo_file = BufferedInputFile(image_data, filename="summary.jpg")
+            await message.answer_photo(
+                photo=photo_file,
+                caption=f"*Итог дня:*\n\n{summary}",
+                parse_mode="Markdown",
+                reply_markup=get_summary_keyboard()
+            )
+        else:
+            await message.answer(
+                f"*Итог дня:*\n\n{summary}",
+                parse_mode="Markdown",
+                reply_markup=get_summary_keyboard()
+            )
     except Exception as e:
         logging.error(f"Ошибка в /finish: {e}")
-        await wait_msg.delete()
+        try:
+            await wait_msg.delete()
+        except Exception:
+            pass
         await message.answer("Не удалось подвести итог. Попробуй ещё раз позже")
 
 

@@ -4,3 +4,4 @@ sqlalchemy
 aiosqlite
 langchain
 langchain-openai
+aiohttp

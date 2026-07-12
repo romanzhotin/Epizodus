@@ -23,7 +23,7 @@ async def periodic_backup(interval=60):
 async def main():
     await init_db()
 
-    restore_all_backups()
+    await restore_all_backups()
 
     dp.include_router(start.router)
     dp.include_router(dialog.router)

@@ -11,3 +11,8 @@ summary_agent = DialogAgent(
     system_message=SYSTEM_MESSAGES["summary"],
     model=DEFAULT_LLM_MODEL
 )
+
+image_prompt_agent = DialogAgent(
+    system_message=SYSTEM_MESSAGES["image_prompt"],
+    model=DEFAULT_LLM_MODEL
+)

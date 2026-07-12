@@ -13,6 +13,16 @@ class DialogAgent:
         self.model = model
         self.temperature = temperature
 
+        if not OPENROUTER_API_KEY:
+            raise ValueError("OPENROUTER_API_KEY не задан")
+
+        self.llm = ChatOpenAI(
+            model=self.model,
+            temperature=self.temperature,
+            api_key=OPENROUTER_API_KEY,
+            base_url="https://openrouter.ai/api/v1"
+        )
+
     def chat(self, user_input: str, history: Optional[List[Dict]] = None) -> str:
         messages = [SystemMessage(content=self.system_message)]
         if history:
@@ -23,19 +33,8 @@ class DialogAgent:
                     messages.append(AIMessage(content=msg["content"]))
         messages.append(HumanMessage(content=user_input))
 
-        if not OPENROUTER_API_KEY:
-            logger.error("OPENROUTER_API_KEY не задан в переменных окружения")
-            return "Извини, я временно не могу ответить. Попробуй отправить своё сообщение позже"
-
-        llm = ChatOpenAI(
-            model=self.model,
-            temperature=self.temperature,
-            api_key=OPENROUTER_API_KEY,
-            base_url="https://openrouter.ai/api/v1"
-        )
-
         try:
-            response = llm.invoke(messages)
+            response = self.llm.invoke(messages)
             return response.content
         except Exception as e:
             logger.error(f"Ошибка в LLM: {e}")
