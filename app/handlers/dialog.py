@@ -1,7 +1,11 @@
+import asyncio
+import logging
 from aiogram import Router, F
 from aiogram.types import Message
 from aiogram.filters import Command
-from app.utils.dialog_manager import add_message
+
+from app.utils.dialog_manager import add_message, get_dialog
+from app.ai.agents import dialog_agent
 
 router = Router()
 
@@ -13,8 +17,13 @@ async def handle_text(message: Message):
 
     await add_message(user_id, "user", text)
 
-    # Заглушка
-    reply = "Понял! Расскажи ещё что-нибудь"
+    history = await get_dialog(user_id)
+
+    try:
+        reply = await asyncio.to_thread(dialog_agent.chat, text, history)
+    except Exception as e:
+        logging.error(f"Ошибка при вызове LLM: {e}")
+        reply = "Извини, я временно не могу ответить. Попробуй отправить своё сообщение позже"
 
     await add_message(user_id, "assistant", reply)
 

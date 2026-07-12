@@ -2,3 +2,5 @@ aiogram
 python-dotenv
 sqlalchemy
 aiosqlite
+langchain
+langchain-openai
