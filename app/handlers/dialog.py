@@ -6,6 +6,7 @@ from aiogram import Router, F
 from aiogram.types import Message
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
+from aiogram.enums import ChatAction
 from app.utils.dialog_manager import add_message, get_dialog
 from app.ai.agents import dialog_agent
 from app.states import ViewState
@@ -32,6 +33,8 @@ async def handle_text(message: Message, state: FSMContext):
     user_id = message.from_user.id
     text = message.text
 
+    await message.bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
+
     history = await get_dialog(user_id)
 
     try:
@@ -53,6 +56,8 @@ async def handle_voice(message: Message, state: FSMContext):
         await message.answer("Пожалуйста, введи номер записи (число)")
         return
 
+    await message.bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
+
     file = await message.bot.get_file(message.voice.file_id)
     with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as tmp:
         await message.bot.download_file(file.file_path, tmp.name)
@@ -69,4 +74,5 @@ async def handle_voice(message: Message, state: FSMContext):
         await message.answer("Не удалось распознать голосовое сообщение. Попробуй ещё раз")
         return
 
+    await message.bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
     await handle_text_internal(message, state, text)

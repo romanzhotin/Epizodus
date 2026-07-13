@@ -8,6 +8,7 @@ from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, C
     FSInputFile
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
+from aiogram.enums import ChatAction
 from app.utils.dialog_manager import clear_dialog, get_dialog
 from app.utils.backup import save_all_backups
 from app.ai.agents import summary_agent, image_prompt_agent
@@ -65,6 +66,9 @@ async def cmd_finish(message: Message, state: FSMContext):
     if not dialog:
         await message.answer("У тебя пока нет записей для подведения итогов. Напиши что-нибудь о своём дне")
         return
+
+    await message.bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
+
     wait_msg = await message.answer("Анализирую твой день...")
     try:
         dialog_text = "\n".join([f"{msg['role']}: {msg['content']}" for msg in dialog])
@@ -74,7 +78,11 @@ async def cmd_finish(message: Message, state: FSMContext):
             f"Создай промпт для изображения на основе этого рассказа о дне:\n\n{summary}",
             None
         )
+
+        await message.bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.UPLOAD_PHOTO)
+
         image_data = await image_generator.generate_and_download(image_prompt)
+
         image_url = None
         if image_data:
             os.makedirs("images", exist_ok=True)
@@ -82,15 +90,18 @@ async def cmd_finish(message: Message, state: FSMContext):
             with open(filename, "wb") as f:
                 f.write(image_data)
             image_url = filename
+
         await state.update_data(
             dialog=dialog,
             summary=summary,
             image_url=image_url
         )
+
         try:
             await wait_msg.delete()
         except Exception:
             pass
+
         if image_data:
             photo_file = BufferedInputFile(image_data, filename="summary.jpg")
             await message.answer_photo(
