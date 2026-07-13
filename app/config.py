@@ -15,3 +15,4 @@ if not OPENROUTER_API_KEY:
     raise RuntimeError("Не задан OPENROUTER_API_KEY. Проверьте файл .env")
 
 DEFAULT_LLM_MODEL = os.getenv("DEFAULT_LLM_MODEL", "google/gemma-4-26b-a4b-it:free")
+DEFAULT_LLM_BASE_URL = os.getenv("DEFAULT_LLM_BASE_URL", "https://openrouter.ai/api/v1")

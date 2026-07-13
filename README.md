@@ -99,6 +99,7 @@ OPENROUTER_API_KEY=ваш_ключ_OpenRouter
 DATABASE_URL=sqlite+aiosqlite:///epizodus.db       # по умолчанию
 BACKUP_FILE=backup.json                            # по умолчанию
 DEFAULT_LLM_MODEL=google/gemma-4-26b-a4b-it:free   # по умолчанию
+DEFAULT_LLM_BASE_URL=https://openrouter.ai/api/v1  # по умолчанию
 ```
 
 ### 5. (Опционально) Для работы голосовых сообщений установите FFmpeg
