@@ -5,3 +5,5 @@ aiosqlite
 langchain
 langchain-openai
 aiohttp
+SpeechRecognition
+pydub
