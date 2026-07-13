@@ -1,6 +1,7 @@
 from aiogram import Router
 from aiogram.types import Message
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
 
 from app.db.crud import get_or_create_user
 
@@ -8,7 +9,8 @@ router = Router()
 
 
 @router.message(Command("start"))
-async def cmd_start(message: Message):
+async def cmd_start(message: Message, state: FSMContext):
+    await state.clear()
     if message.from_user is None:
         await message.answer("Не удалось определить пользователя")
         return
@@ -32,5 +34,6 @@ async def cmd_start(message: Message):
 
 
 @router.message(Command("help"))
-async def cmd_help(message: Message):
+async def cmd_help(message: Message, state: FSMContext):
+    await state.clear()
     await message.answer("Доступные команды:\n/start\n/help")

@@ -26,8 +26,8 @@ async def main():
     await restore_all_backups()
 
     dp.include_router(start.router)
-    dp.include_router(dialog.router)
     dp.include_router(commands.router)
+    dp.include_router(dialog.router)
 
     asyncio.create_task(periodic_backup())
 

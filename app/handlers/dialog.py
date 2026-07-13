@@ -2,16 +2,16 @@ import asyncio
 import logging
 from aiogram import Router, F
 from aiogram.types import Message
-from aiogram.filters import Command
-
+from aiogram.filters import Command, StateFilter
+from aiogram.fsm.context import FSMContext
 from app.utils.dialog_manager import add_message, get_dialog
 from app.ai.agents import dialog_agent
 
 router = Router()
 
 
-@router.message(F.text, ~Command("start", "help", "new", "finish"))
-async def handle_text(message: Message):
+@router.message(F.text, ~Command("start", "help", "new", "finish", "history", "view"), StateFilter(None))
+async def handle_text(message: Message, state: FSMContext):
     user_id = message.from_user.id
     text = message.text
 

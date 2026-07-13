@@ -1,5 +1,6 @@
 import aiohttp
 import logging
+from urllib.parse import quote
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +20,7 @@ class PollinationsGenerator:
         width = width or self.default_width
         height = height or self.default_height
 
-        encoded_prompt = prompt.replace(" ", "%20").replace("\n", " ")
+        encoded_prompt = quote(prompt, safe='')
         url = f"{self.base_url}/{encoded_prompt}?width={width}&height={height}"
 
         try:
