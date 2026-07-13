@@ -11,7 +11,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.enums import ChatAction
 from app.utils.dialog_manager import clear_dialog, get_dialog
 from app.utils.backup import save_all_backups
-from app.ai.agents import summary_agent, image_prompt_agent
+from app.ai.agents import summary_agent, image_prompt_agent, title_agent
 from app.ai.image import get_image_generator
 from app.states import ViewState
 from app.db.crud import get_or_create_user, save_entry, get_entries, get_entry_by_date, get_entries_by_date, \
@@ -73,6 +73,8 @@ async def cmd_finish(message: Message, state: FSMContext):
     try:
         dialog_text = "\n".join([f"{msg['role']}: {msg['content']}" for msg in dialog])
         summary = await asyncio.to_thread(summary_agent.chat, dialog_text, None)
+        title = await asyncio.to_thread(title_agent.chat, summary, None)
+
         image_prompt = await asyncio.to_thread(
             image_prompt_agent.chat,
             f"Создай промпт для изображения на основе этого рассказа о дне:\n\n{summary}",
@@ -94,7 +96,8 @@ async def cmd_finish(message: Message, state: FSMContext):
         await state.update_data(
             dialog=dialog,
             summary=summary,
-            image_url=image_url
+            image_url=image_url,
+            title=title
         )
 
         try:
@@ -106,12 +109,12 @@ async def cmd_finish(message: Message, state: FSMContext):
             photo_file = BufferedInputFile(image_data, filename="summary.jpg")
             await message.answer_photo(
                 photo=photo_file,
-                caption=f"Итог дня:\n\n{summary}",
+                caption=f"{title}\n\n{summary}",
                 reply_markup=get_summary_keyboard()
             )
         else:
             await message.answer(
-                f"Итог дня:\n\n{summary}",
+                f"{title}\n\n{summary}",
                 reply_markup=get_summary_keyboard()
             )
     except Exception as e:
@@ -130,24 +133,31 @@ async def save_summary(callback: CallbackQuery, state: FSMContext):
     dialog = data.get("dialog")
     summary = data.get("summary")
     image_url = data.get("image_url")
+    title = data.get("title")
+
     if not dialog or not summary:
         await callback.answer("Нет данных для сохранения", show_alert=True)
         return
+
     db_user = await get_or_create_user(
         telegram_id=user_id,
         username=callback.from_user.username,
         full_name=callback.from_user.full_name
     )
+
     await save_entry(
         user_id=db_user.id,
         date=datetime.now(),
         dialog_json=json.dumps(dialog, ensure_ascii=False),
         summary=summary,
-        image_url=image_url
+        image_url=image_url,
+        title=title
     )
+
     await clear_dialog(user_id)
     await save_all_backups()
     await state.clear()
+
     await callback.answer("Запись сохранена в архив!")
     await callback.message.edit_reply_markup(reply_markup=None)
 
@@ -167,18 +177,24 @@ async def cmd_history(message: Message, state: FSMContext):
     if not entries:
         await message.answer("У тебя пока нет сохранённых записей")
         return
+
     response = "Твои записи:\n\n"
     for i, entry in enumerate(entries, start=1):
-        response += f"{i}. {entry.date.strftime('%d.%m.%Y %H:%M')}\n"
+        title = entry.title or "Без заголовка"
+        response += f"{i}. {entry.date.strftime('%d.%m.%Y %H:%M')} — {title}\n"
+
     response += "\nЧтобы посмотреть запись, напиши:\n/view <номер> (например, /view 1)\nили /view <дата> (например, /view 15.04.2025)"
     await message.answer(response)
 
 
 async def send_entry(message: Message, entry, prefix: str = ""):
     text = f"{entry.date.strftime('%d.%m.%Y %H:%M')}"
+    if entry.title:
+        text += f" — {entry.title}"
     if prefix:
         text += f" ({prefix})"
     text += f"\n\nКонспект:\n{entry.summary}"
+
     if entry.image_url:
         try:
             photo = FSInputFile(entry.image_url)

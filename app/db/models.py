@@ -21,5 +21,6 @@ class Entry(Base):
     date = Column(DateTime, nullable=False)
     dialog_json = Column(Text, nullable=False)
     summary = Column(String, nullable=False)
+    title = Column(String, nullable=True)
     image_url = Column(String, nullable=True)
     created_at = Column(DateTime, server_default=func.now())

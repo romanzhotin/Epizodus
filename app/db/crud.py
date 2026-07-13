@@ -32,14 +32,15 @@ async def get_or_create_user(
 
 
 async def save_entry(user_id: int, date: datetime, dialog_json: str, summary: str,
-                     image_url: str | None = None) -> Entry:
+                     image_url: str | None = None, title: str | None = None) -> Entry:
     async with AsyncSessionLocal() as session:
         entry = Entry(
             user_id=user_id,
             date=date,
             dialog_json=dialog_json,
             summary=summary,
-            image_url=image_url
+            image_url=image_url,
+            title=title
         )
         session.add(entry)
         await session.commit()
